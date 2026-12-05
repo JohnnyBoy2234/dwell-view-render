@@ -4,6 +4,7 @@ import { useWhatsAppMessaging } from '@mzanzihomes/features/messaging';
 import { useAuth } from '@mzanzihomes/supabase/hooks/useAuth';
 import { Button } from '@mzanzihomes/ui/components/button';
 import { Badge } from '@mzanzihomes/ui/components/badge';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@mzanzihomes/ui/components/dropdown-menu';
 import {
   MessageSquare,
   ArrowLeft,
@@ -11,11 +12,14 @@ import {
   CalendarPlus,
   Wifi,
   WifiOff,
+  MoreVertical,
+  Flag,
+  Ban,
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { AddViewingSlotModal } from '@mzanzihomes/features/viewing';
-import { WhatsAppStyleThread } from '@mzanzihomes/features/messaging';
+import { WhatsAppStyleThread, ReportUserModal, BlockUserDialog } from '@mzanzihomes/features/messaging';
 import { ViewingProposalCard } from '@mzanzihomes/features/viewing';
 import { ViewingReminderHeader } from '@mzanzihomes/features/viewing';
 import { useConfirmedViewing } from '@mzanzihomes/features/viewing';
@@ -191,6 +195,8 @@ export default function Messages() {
   const [hasProcessedUrlParam, setHasProcessedUrlParam] = useState(false);
   const [sentAutoMessage, setSentAutoMessage] = useState(false);
   const [showViewingModal, setShowViewingModal] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [showBlockDialog, setShowBlockDialog] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const [scrollToProposalFn, setScrollToProposalFn] = useState<((id: string) => void) | null>(null);
 
@@ -376,6 +382,16 @@ export default function Messages() {
         markConversationMessagesAsRead(conversationId);
       }
     }, 1500);
+  };
+
+  // Guideline 1.2: once blocked, this conversation must disappear from the
+  // user's feed instantly — leave the thread and refetch so the (now
+  // filtered-out) conversation drops out of the list immediately.
+  const handleUserBlocked = () => {
+    setActiveConversation(null);
+    setShowConversations(true);
+    navigate('/messages', { replace: true });
+    fetchConversations?.();
   };
 
   // ─── Auth guards ─────────────────────────────────────────────────────────────
@@ -592,6 +608,28 @@ export default function Messages() {
                   <span className="hidden xs:inline">Viewing</span>
                 </Button>
               )}
+
+              {/* Guideline 1.2: report/block the other party in this conversation. */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="w-8 h-8 rounded-full bg-black/6 flex items-center justify-center hover:bg-black/10 active:scale-90 transition-all shrink-0"
+                    aria-label="More options"
+                  >
+                    <MoreVertical className="h-4 w-4" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => setShowReportModal(true)}>
+                    <Flag className="h-4 w-4 mr-2" />
+                    Report {getOtherUser(selectedConversation).name}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setShowBlockDialog(true)} className="text-destructive focus:text-destructive">
+                    <Ban className="h-4 w-4 mr-2" />
+                    Block {getOtherUser(selectedConversation).name}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
 
             {/* Viewing reminder */}
@@ -638,15 +676,31 @@ export default function Messages() {
 
         {/* Modals */}
         {selectedConversation && (
-          <AddViewingSlotModal
-            open={showViewingModal}
-            onOpenChange={setShowViewingModal}
-            conversationId={selectedConversation.id}
-            propertyId={selectedConversation.property_id}
-            tenantId={selectedConversation.tenant_id}
-            propertyTitle={selectedConversation.properties?.title}
-            onSuccess={handleViewingModalSuccess}
-          />
+          <>
+            <AddViewingSlotModal
+              open={showViewingModal}
+              onOpenChange={setShowViewingModal}
+              conversationId={selectedConversation.id}
+              propertyId={selectedConversation.property_id}
+              tenantId={selectedConversation.tenant_id}
+              propertyTitle={selectedConversation.properties?.title}
+              onSuccess={handleViewingModalSuccess}
+            />
+            <ReportUserModal
+              open={showReportModal}
+              onOpenChange={setShowReportModal}
+              reportedUserId={getOtherUser(selectedConversation).id}
+              reportedUserName={getOtherUser(selectedConversation).name}
+              conversationId={selectedConversation.id}
+            />
+            <BlockUserDialog
+              open={showBlockDialog}
+              onOpenChange={setShowBlockDialog}
+              blockedUserId={getOtherUser(selectedConversation).id}
+              blockedUserName={getOtherUser(selectedConversation).name}
+              onBlocked={handleUserBlocked}
+            />
+          </>
         )}
       </>
     );
@@ -740,6 +794,25 @@ export default function Messages() {
                     Create Viewing
                   </Button>
                 )}
+
+                {/* Guideline 1.2: report/block the other party in this conversation. */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="sm" className="shrink-0 h-9 w-9 p-0" aria-label="More options">
+                      <MoreVertical className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onClick={() => setShowReportModal(true)}>
+                      <Flag className="h-4 w-4 mr-2" />
+                      Report {getOtherUser(selectedConversation).name}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setShowBlockDialog(true)} className="text-destructive focus:text-destructive">
+                      <Ban className="h-4 w-4 mr-2" />
+                      Block {getOtherUser(selectedConversation).name}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               {/* Viewing reminder */}
@@ -800,15 +873,31 @@ export default function Messages() {
 
       {/* Add Viewing Slot Modal */}
       {selectedConversation && (
-        <AddViewingSlotModal
-          open={showViewingModal}
-          onOpenChange={setShowViewingModal}
-          conversationId={selectedConversation.id}
-          propertyId={selectedConversation.property_id}
-          tenantId={selectedConversation.tenant_id}
-          propertyTitle={selectedConversation.properties?.title}
-          onSuccess={handleViewingModalSuccess}
-        />
+        <>
+          <AddViewingSlotModal
+            open={showViewingModal}
+            onOpenChange={setShowViewingModal}
+            conversationId={selectedConversation.id}
+            propertyId={selectedConversation.property_id}
+            tenantId={selectedConversation.tenant_id}
+            propertyTitle={selectedConversation.properties?.title}
+            onSuccess={handleViewingModalSuccess}
+          />
+          <ReportUserModal
+            open={showReportModal}
+            onOpenChange={setShowReportModal}
+            reportedUserId={getOtherUser(selectedConversation).id}
+            reportedUserName={getOtherUser(selectedConversation).name}
+            conversationId={selectedConversation.id}
+          />
+          <BlockUserDialog
+            open={showBlockDialog}
+            onOpenChange={setShowBlockDialog}
+            blockedUserId={getOtherUser(selectedConversation).id}
+            blockedUserName={getOtherUser(selectedConversation).name}
+            onBlocked={handleUserBlocked}
+          />
+        </>
       )}
     </div>
   );

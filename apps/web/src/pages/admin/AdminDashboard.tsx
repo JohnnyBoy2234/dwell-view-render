@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import {
   Users, Building2, ClipboardCheck, FileText, Banknote, Wrench, ShieldCheck,
-  Headset, RefreshCw, ArrowUpRight, Activity, UserPlus, ChevronRight,
+  Headset, RefreshCw, ArrowUpRight, Activity, UserPlus, ChevronRight, Flag,
 } from 'lucide-react';
 import { useAdminStats, type ActivityItem, type ActivityType } from '@/hooks/useAdminStats';
 import { SupportMessagesAdmin } from '@/components/admin/SupportMessagesAdmin';
@@ -80,6 +80,7 @@ const QUICK_LINKS = [
   { label: 'KYC Verification', to: '/admin/kyc', icon: ShieldCheck },
   { label: 'Documents', to: '/admin/documents', icon: FileText },
   { label: 'Property Reports', to: '/admin/reports', icon: Activity },
+  { label: 'User Reports', to: '/admin/user-reports', icon: Flag },
   { label: 'Support Tickets', to: '/admin/support', icon: Headset },
 ];
 

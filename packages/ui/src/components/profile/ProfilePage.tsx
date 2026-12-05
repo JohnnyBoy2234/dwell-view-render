@@ -9,7 +9,6 @@ import { Label } from '@mzanzihomes/ui/components/label';
 import { Switch } from '@mzanzihomes/ui/components/switch';
 import { Badge } from '@mzanzihomes/ui/components/badge';
 import { Separator } from '@mzanzihomes/ui/components/separator';
-import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,7 +33,6 @@ import {
   Clock,
   Upload,
   Edit2,
-  ArrowLeft,
   Trash2
 } from 'lucide-react';
 
@@ -63,8 +61,6 @@ interface NotificationPreferences {
 
 export default function ProfilePage() {
   const { user } = useAuth();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -271,31 +267,9 @@ export default function ProfilePage() {
     );
   }
 
-  // Check if user is landlord to show back button
-  const isLandlord = user?.user_metadata?.role === 'landlord';
-  const propertyId = searchParams.get('property');
-
-  const handleBackToDashboard = () => {
-    if (isLandlord) {
-      navigate(`/landlord/dashboard${propertyId ? '?property=' + propertyId : ''}`);
-    }
-  };
-
   return (
     <div className="max-w-4xl mx-auto space-y-6 p-4">
-      {/* Back Button for Landlords */}
-      {isLandlord && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleBackToDashboard}
-          className="flex items-center gap-2 mb-4"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>Back to Dashboard</span>
-        </Button>
-      )}
-      
+
       {/* Cover Image Section */}
       <Card className="relative overflow-hidden">
         <div className="h-48 bg-ocean-blue/20 relative">

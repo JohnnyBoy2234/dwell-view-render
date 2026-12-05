@@ -82,20 +82,31 @@ export function useWhatsAppMessaging() {
       }
 
       console.log('📋 Fetching conversations for user:', user.id);
-      
-      const { data: conversationsData, error: conversationsError } = await supabase
-        .from('conversations')
-        .select(`
-          *,
-          properties (
-            title,
-            images
-          )
-        `)
-        .or(`landlord_id.eq.${user.id},tenant_id.eq.${user.id}`)
-        .order('last_message_at', { ascending: false });
+
+      const [{ data: conversationsDataRaw, error: conversationsError }, { data: blockedRows }] = await Promise.all([
+        supabase
+          .from('conversations')
+          .select(`
+            *,
+            properties (
+              title,
+              images
+            )
+          `)
+          .or(`landlord_id.eq.${user.id},tenant_id.eq.${user.id}`)
+          .order('last_message_at', { ascending: false }),
+        // Guideline 1.2: a conversation with a blocked user disappears from
+        // this user's feed instantly — filtered client-side here rather than
+        // via RLS, since the blocker may still want to unblock and resume it.
+        supabase.from('blocked_users').select('blocked_id').eq('blocker_id', user.id),
+      ]);
 
       if (conversationsError) throw conversationsError;
+
+      const blockedIds = new Set((blockedRows || []).map((r: any) => r.blocked_id));
+      const conversationsData = (conversationsDataRaw || []).filter(
+        (c: any) => !blockedIds.has(c.landlord_id === user.id ? c.tenant_id : c.landlord_id)
+      );
 
       if (!conversationsData || conversationsData.length === 0) {
         setConversations([]);

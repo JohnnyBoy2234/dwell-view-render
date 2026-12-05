@@ -4,6 +4,7 @@ import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminManagement from "@/pages/admin/AdminManagement";
 import AdminProperties from "@/pages/admin/AdminProperties";
 import PropertyReports from "@/pages/admin/PropertyReports";
+import UserReports from "@/pages/admin/UserReports";
 import DocumentReview from "@/pages/admin/DocumentReview";
 import UsersManagement from "@/pages/admin/UsersManagement";
 import KycManagement from "@/pages/admin/KycManagement";
@@ -30,6 +31,7 @@ export default function AdminRoutes() {
       <Route path="documents" element={<AdminLayout><DocumentReview /></AdminLayout>} />
       <Route path="kyc" element={<AdminLayout><KycManagement /></AdminLayout>} />
       <Route path="reports" element={<AdminLayout><PropertyReports /></AdminLayout>} />
+      <Route path="user-reports" element={<AdminLayout><UserReports /></AdminLayout>} />
       <Route path="support" element={<AdminLayout><SupportMessagesAdmin /></AdminLayout>} />
     </Routes>
   );
